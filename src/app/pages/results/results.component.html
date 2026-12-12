@@ -1,0 +1,100 @@
+@if (quiz.session(); as session) {
+  <section class="results">
+    <p class="eyebrow">{{ lang.ui('Results', 'Resultado') }}</p>
+    <h1>
+      {{ quiz.score().correct }}/{{ quiz.score().total }}
+      <span>{{ quiz.score().percent }}%</span>
+    </h1>
+    <p class="lede">
+      @if (quiz.score().percent >= 80) {
+        {{ lang.ui('Strong run — review misses and keep going.', 'Ótimo desempenho — revise só os erros e avance.') }}
+      } @else if (quiz.score().percent >= 50) {
+        {{ lang.ui('Solid start — focus on the miss explanations.', 'Bom caminho — foque nas explicações dos erros.') }}
+      } @else {
+        {{ lang.ui('Use study mode and PT help to lock in the patterns.', 'Use o modo estudo e a ajuda PT para fixar os padrões.') }}
+      }
+    </p>
+
+    @if (savedNotice()) {
+      <p class="toast">
+        {{ lang.ui('Result saved locally and downloaded as TXT.', 'Resultado salvo localmente e baixado em TXT.') }}
+      </p>
+    }
+
+    <div class="score-ring" [style.--pct]="quiz.score().percent">
+      <div class="ring"></div>
+    </div>
+
+    <section class="panel">
+      <h2>{{ lang.ui('By scenario', 'Por cenário') }}</h2>
+      <ul class="by-scenario">
+        @for (row of quiz.score().byScenario; track row.scenario) {
+          <li>
+            <span>{{ scenarioLabel(row.scenario) }}</span>
+            <strong>{{ row.correct }}/{{ row.total }}</strong>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="panel">
+      <div class="review-head">
+        <h2>{{ lang.ui('Review', 'Revisão') }}</h2>
+        <div class="filters" role="group">
+          <button type="button" class="chip" [class.active]="filter === 'all'" (click)="filter = 'all'">
+            {{ lang.ui('All', 'Todas') }}
+          </button>
+          <button type="button" class="chip" [class.active]="filter === 'wrong'" (click)="filter = 'wrong'">
+            {{ lang.ui('Misses', 'Erros') }} ({{ missCount() }})
+          </button>
+          <button type="button" class="chip" [class.active]="filter === 'correct'" (click)="filter = 'correct'">
+            {{ lang.ui('Hits', 'Acertos') }}
+          </button>
+        </div>
+      </div>
+
+      <ul class="review">
+        @for (id of filteredIds(); track id) {
+          <li>
+            <button type="button" (click)="reviewById(id)">
+              <span class="mark" [class.ok]="isCorrect(id)" [class.bad]="!isCorrect(id)">
+                {{ isCorrect(id) ? '✓' : '✗' }}
+              </span>
+              <span class="body">
+                <strong>Q{{ id }}</strong>
+                <small>{{ scenarioOf(id) }}</small>
+                <small class="dom">{{ domainOf(id) }}</small>
+              </span>
+              <span class="ans">
+                {{ answerText(id) }}
+                → {{ correctText(id) }}
+              </span>
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">{{ lang.ui('Nothing in this filter.', 'Nada neste filtro.') }}</li>
+        }
+      </ul>
+    </section>
+
+    <div class="actions">
+      @if (missCount()) {
+        <button type="button" class="btn primary" (click)="retryMisses()">
+          {{ lang.ui('Retry misses only', 'Refazer só os erros') }}
+        </button>
+      }
+      <button type="button" class="btn secondary" (click)="restart()">
+        {{ lang.ui('Retry same size', 'Refazer mesmo tamanho') }}
+      </button>
+      <button type="button" class="btn ghost" (click)="saveTxtAgain()">
+        {{ lang.ui('Download TXT again', 'Baixar TXT de novo') }}
+      </button>
+      <button type="button" class="btn ghost" (click)="exportResults()">
+        {{ lang.ui('Export results (MD)', 'Exportar resultado (MD)') }}
+      </button>
+      <button type="button" class="btn ghost" (click)="home()">
+        {{ lang.ui('Back home', 'Voltar ao início') }}
+      </button>
+    </div>
+  </section>
+}

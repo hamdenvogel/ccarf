@@ -1,0 +1,178 @@
+<section class="hero">
+  <p class="eyebrow">{{ lang.ui('Personal study · CCAR-F', 'Estudo pessoal · CCAR-F') }}</p>
+  <h1>Claude Certified Architect<br /><span>Foundations</span></h1>
+  <p class="lede">
+    {{ lang.ui(
+      'Practice in English (exam language) with optional Portuguese help — like asking a classmate when a word or phrase is unclear. ' + total + ' bilingual questions with answers and explanations.',
+      'Pratique em inglês (idioma do exame) com ajuda opcional em português — como pedir ajuda a um colega quando uma palavra ou frase não estiver clara. ' + total + ' questões bilíngues com gabarito e explicações.'
+    ) }}
+  </p>
+</section>
+
+<section class="panel setup">
+  <h2>{{ lang.ui('Practice setup', 'Configurar prática') }}</h2>
+  <p class="hint">
+    {{ lang.ui(
+      'EN/PT toggles the whole quiz (stem, options, explanations). In EN, use “PT help” for a classmate-style translation beside the exam English.',
+      'EN/PT troca o quiz inteiro (enunciado, opções, explicações). Em EN, use “Ajuda PT” para ver a tradução ao lado do inglês do exame.'
+    ) }}
+  </p>
+
+  <div class="filters">
+    <label>
+      <span>{{ lang.ui('Scenario', 'Cenário') }}</span>
+      <select [(ngModel)]="selectedScenario">
+        <option [ngValue]="null">{{ lang.ui('All scenarios', 'Todos os cenários') }} ({{ total }})</option>
+        @for (s of scenarios; track s) {
+          <option [ngValue]="s">{{ scenarioLabel(s) }} ({{ scenarioCount(s) }})</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      <span>{{ lang.ui('Domain focus', 'Foco de domínio') }}</span>
+      <select [(ngModel)]="selectedDomain">
+        <option [ngValue]="null">{{ lang.ui('All domains', 'Todos os domínios') }}</option>
+        @for (d of domains; track d) {
+          <option [ngValue]="d">{{ domainLabel(d) }}</option>
+        }
+      </select>
+    </label>
+
+    <fieldset class="count-field">
+      <legend>{{ lang.ui('How many questions?', 'Quantas perguntas?') }}</legend>
+      <div class="chips">
+        @for (n of countPresets; track n) {
+          <button
+            type="button"
+            class="chip"
+            [class.active]="countMode === n"
+            [disabled]="n > availableCount()"
+            (click)="countMode = n"
+          >{{ n }}</button>
+        }
+        <button type="button" class="chip" [class.active]="countMode === 'all'" (click)="countMode = 'all'">
+          {{ lang.ui('All', 'Todas') }} ({{ availableCount() }})
+        </button>
+        <button type="button" class="chip" [class.active]="countMode === 'custom'" (click)="countMode = 'custom'">
+          {{ lang.ui('Custom', 'Outro') }}
+        </button>
+      </div>
+      @if (countMode === 'custom') {
+        <label class="custom-count">
+          <span>{{ lang.ui('Number', 'Número') }}</span>
+          <input type="number" min="1" [attr.max]="availableCount()" [(ngModel)]="customCount" />
+        </label>
+      }
+      <p class="count-summary">
+        {{ lang.ui('This session:', 'Nesta sessão:') }}
+        <strong>{{ effectiveCount() }}</strong>
+        {{ lang.ui('of', 'de') }}
+        {{ availableCount() }}
+      </p>
+    </fieldset>
+
+    <label class="check">
+      <input type="checkbox" [(ngModel)]="shuffle" />
+      <span>{{ lang.ui('Shuffle question order', 'Embaralhar ordem das questões') }}</span>
+    </label>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn primary" (click)="start('study', $event)" [disabled]="availableCount() === 0">
+      {{ lang.ui('Study mode', 'Modo estudo') }}
+      <small>{{ lang.ui('Grade each question right away + full explanation', 'Corrige na hora + explicação completa') }}</small>
+    </button>
+    <button type="button" class="btn secondary" (click)="start('exam', $event)" [disabled]="availableCount() === 0">
+      {{ lang.ui('Exam mode', 'Modo simulado') }}
+      <small>{{ lang.ui('No feedback until you finish (or grade early)', 'Sem gabarito até terminar (ou encerrar cedo)') }}</small>
+    </button>
+  </div>
+</section>
+
+<section class="panel history-panel">
+  <h2>{{ lang.ui('Saved results', 'Resultados salvos') }}</h2>
+  <p class="hint">
+    {{ lang.ui(
+      'Download a TXT after each run, or load a previous file to review what you got right/wrong.',
+      'Baixe um TXT após cada tentativa, ou carregue um arquivo anterior para revisar acertos e erros.'
+    ) }}
+  </p>
+
+  <div class="history-actions">
+    <label class="btn ghost file-btn">
+      {{ lang.ui('Load TXT / JSON', 'Carregar TXT / JSON') }}
+      <input type="file" accept=".txt,.json,text/plain,application/json" (change)="onHistoryFile($event)" hidden />
+    </label>
+    @if (history.attempts().length) {
+      <button type="button" class="btn ghost danger" (click)="history.clear()">
+        {{ lang.ui('Clear local history', 'Limpar histórico local') }}
+      </button>
+    }
+  </div>
+
+  @if (loadError()) {
+    <p class="error">{{ loadError() }}</p>
+  }
+
+  @if (history.attempts().length) {
+    <ul class="history-list">
+      @for (a of history.attempts(); track a.id) {
+        <li>
+          <div class="hist-main">
+            <strong>{{ a.percent }}%</strong>
+            <span>{{ a.correct }}/{{ a.total }} · {{ a.mode }}</span>
+            <small>{{ shortDate(a.finishedAt) }}</small>
+          </div>
+          <div class="hist-actions">
+            <button type="button" class="linkish" (click)="reviewAttempt(a)">
+              {{ lang.ui('Review', 'Revisar') }}
+            </button>
+            @if (hasMisses(a)) {
+              <button type="button" class="linkish" (click)="retryMisses(a)">
+                {{ lang.ui('Retry misses', 'Refazer erros') }}
+              </button>
+            }
+            <button type="button" class="linkish" (click)="history.downloadTxt(a)">TXT</button>
+            <button type="button" class="linkish muted" (click)="history.remove(a.id)">
+              {{ lang.ui('Remove', 'Remover') }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">{{ lang.ui('No saved attempts yet.', 'Nenhuma tentativa salva ainda.') }}</p>
+  }
+</section>
+
+<section class="panel export-panel">
+  <h2>{{ lang.ui('Export bank', 'Exportar banco') }}</h2>
+  <p class="hint">
+    {{ lang.ui(
+      'Exports the question bank in the current UI language (EN/PT).',
+      'Exporta o banco no idioma atual da interface (EN/PT).'
+    ) }}
+  </p>
+  <div class="export-row">
+    <button type="button" class="btn ghost" (click)="exportJson()">JSON</button>
+    <button type="button" class="btn ghost" (click)="exportMd()">Markdown</button>
+    <button type="button" class="btn ghost" (click)="exportCsv()">CSV</button>
+    <button type="button" class="btn ghost" (click)="exportPrint()">
+      {{ lang.ui('Print / PDF', 'Imprimir / PDF') }}
+    </button>
+  </div>
+</section>
+
+<section class="scenarios">
+  <h2>{{ lang.ui('Covered scenarios', 'Cenários cobertos') }}</h2>
+  <ul>
+    @for (s of scenarios; track s; let i = $index) {
+      <li>
+        <span class="num">{{ i + 1 }}</span>
+        <span>{{ scenarioLabel(s) }}</span>
+        <span class="count">{{ scenarioCount(s) }} Qs</span>
+      </li>
+    }
+  </ul>
+</section>

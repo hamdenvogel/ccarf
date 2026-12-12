@@ -1,0 +1,248 @@
+@if (quiz.session(); as session) {
+  @if (quiz.currentQuestion(); as q) {
+    <div class="quiz">
+      <header class="bar">
+        <a routerLink="/" class="back">← {{ lang.ui('Home', 'Início') }}</a>
+        <div class="meta">
+          <span class="mode">
+            {{ session.mode === 'study' ? lang.ui('Study · instant', 'Estudo · na hora') : lang.ui('Exam · end grade', 'Simulado · no fim') }}
+          </span>
+          <span>{{ quiz.progress().current }} / {{ quiz.progress().total }}</span>
+        </div>
+      </header>
+
+      <div class="progress" aria-hidden="true">
+        <div class="fill" [style.width.%]="progressPct()"></div>
+      </div>
+
+      <nav class="nav nav-top" [attr.aria-label]="lang.ui('Question navigation', 'Navegação das questões')">
+        <button type="button" class="btn ghost" (click)="quiz.prev()" [disabled]="session.currentIndex === 0">
+          {{ lang.ui('Previous', 'Anterior') }}
+        </button>
+
+        <div class="dots" role="navigation" [attr.aria-label]="lang.ui('Question map', 'Mapa de questões')">
+          @for (id of session.questionIds; track id; let i = $index) {
+            <button
+              type="button"
+              class="dot"
+              [class.active]="i === session.currentIndex"
+              [class.answered]="quiz.isAnswered(id)"
+              [class.miss]="dotState(id) === 'miss'"
+              [class.hit]="dotState(id) === 'hit'"
+              (click)="quiz.goTo(i)"
+              [attr.aria-label]="'Q' + id"
+            ></button>
+          }
+        </div>
+
+        <button type="button" class="btn primary" (click)="next()" [disabled]="!canProceed()">
+          @if (isLast()) {
+            {{ lang.ui('See results', 'Ver resultado') }}
+          } @else {
+            {{ lang.ui('Next', 'Próxima') }}
+          }
+        </button>
+      </nav>
+
+      <div class="toolbar">
+        <button
+          type="button"
+          class="help-toggle"
+          [class.on]="helpOn()"
+          (click)="quiz.toggleHelpPt()"
+          [attr.aria-pressed]="helpOn()"
+        >
+          {{ helpButtonLabel() }}
+          <kbd>H</kbd>
+        </button>
+        <p class="tool-hint">{{ helpHint() }}</p>
+      </div>
+
+      <p class="scenario">{{ txt(q.scenario) }}</p>
+      @if (helpOn()) {
+        <p class="scenario pt-help">{{ other(q.scenario) }}</p>
+      }
+      <p class="domain">{{ txt(q.domainHint) }}</p>
+      @if (helpOn()) {
+        <p class="domain pt-help">{{ other(q.domainHint) }}</p>
+      }
+
+      <article class="card">
+        <h1>
+          <span class="qid">Q{{ q.id }}</span>
+          {{ txt(q.stem) }}
+        </h1>
+        @if (helpOn()) {
+          <div class="pt-block">
+            <span class="pt-label">{{ helpBlockLabel() }}</span>
+            <p>{{ other(q.stem) }}</p>
+          </div>
+        }
+
+        @if (q.correct.length > 1) {
+          <p class="pick-hint">
+            {{ lang.ui('Select', 'Selecione') }} {{ q.correct.length }}
+            {{ lang.ui('options', 'alternativas') }}
+            <span>({{ selectedCount() }}/{{ q.correct.length }})</span>
+          </p>
+        }
+
+        <div class="options" role="listbox">
+          @for (opt of q.options; track opt.key) {
+            <button
+              type="button"
+              class="option"
+              [class.selected]="optionClass(opt.key) === 'selected'"
+              [class.correct]="optionClass(opt.key) === 'correct'"
+              [class.wrong]="optionClass(opt.key) === 'wrong'"
+              (click)="select(opt.key, $event)"
+              [disabled]="optionsLocked()"
+              [attr.tabindex]="interactionReady() ? null : -1"
+            >
+              <span class="key">{{ opt.key }}</span>
+              <span class="text">
+                <span class="en-line">{{ txt(opt.text) }}</span>
+                @if (helpOn()) {
+                  <span class="pt-line">{{ other(opt.text) }}</span>
+                }
+              </span>
+            </button>
+          }
+        </div>
+
+        @if (session.mode === 'study' && q.correct.length > 1 && !quiz.isRevealed(q.id)) {
+          <div class="confirm-row">
+            <button type="button" class="btn primary" (click)="confirm()" [disabled]="!canConfirm()">
+              {{ lang.ui('Confirm answer', 'Confirmar resposta') }}
+            </button>
+          </div>
+        }
+
+        @if (quiz.isRevealed(q.id)) {
+          <aside class="explain">
+            <p class="label">
+              {{ lang.ui('Correct answer', 'Resposta correta') }}:
+              <strong>{{ q.correct.join(', ') }}</strong>
+              @if (quiz.isCorrect(q, quiz.getAnswer(q.id))) {
+                <span class="pill ok">{{ lang.ui('Correct', 'Acertou') }}</span>
+              } @else if (quiz.getAnswer(q.id).length) {
+                <span class="pill bad">{{ lang.ui('Incorrect', 'Errou') }}</span>
+              }
+            </p>
+
+            <p class="summary">{{ txt(q.explanation) }}</p>
+            @if (helpOn()) {
+              <div class="pt-block compact">
+                <span class="pt-label">{{ helpBlockLabel() }}</span>
+                <p>{{ other(q.explanation) }}</p>
+              </div>
+            }
+
+            <div class="takeaway">
+              <span>{{ lang.ui('Exam pattern', 'Padrão do exame') }}</span>
+              <p>{{ txt(q.keyTakeaway) }}</p>
+              @if (helpOn()) {
+                <p class="pt-inline">{{ other(q.keyTakeaway) }}</p>
+              }
+            </div>
+
+            <div class="breakdown">
+              <button type="button" class="section-toggle" (click)="showBreakdown = !showBreakdown">
+                {{ lang.ui('Why each option', 'Por que cada opção') }}
+                <span>{{ showBreakdown ? '−' : '+' }}</span>
+              </button>
+              @if (showBreakdown) {
+                @for (opt of q.options; track opt.key) {
+                  <div
+                    class="opt-why"
+                    [class.is-correct]="q.correct.includes(opt.key)"
+                    [class.is-wrong]="!q.correct.includes(opt.key)"
+                  >
+                    <div class="opt-head">
+                      <span class="badge">{{ opt.key }}</span>
+                      <strong>
+                        @if (q.correct.includes(opt.key)) {
+                          {{ lang.ui('Correct', 'Correta') }}
+                        } @else {
+                          {{ lang.ui('Incorrect', 'Incorreta') }}
+                        }
+                      </strong>
+                    </div>
+                    <p>{{ txt(opt.why) }}</p>
+                    @if (helpOn()) {
+                      <p class="pt-inline">{{ other(opt.why) }}</p>
+                    }
+                    @if (opt.howToMakeCorrect) {
+                      <p class="make-correct">
+                        <span>{{ lang.ui('When it would be correct', 'Quando seria correta') }}:</span>
+                        {{ txt(opt.howToMakeCorrect) }}
+                      </p>
+                      @if (helpOn()) {
+                        <p class="make-correct pt-inline">{{ other(opt.howToMakeCorrect) }}</p>
+                      }
+                    }
+                  </div>
+                }
+              }
+            </div>
+
+            <div class="example">
+              <button type="button" class="section-toggle" (click)="showExample = !showExample">
+                {{ lang.ui('Worked example', 'Exemplo narrado') }}
+                <span>{{ showExample ? '−' : '+' }}</span>
+              </button>
+              @if (showExample) {
+                <p class="worked">{{ txt(q.workedExample) }}</p>
+                @if (helpOn()) {
+                  <div class="pt-block compact">
+                    <span class="pt-label">{{ helpBlockLabel() }}</span>
+                    <p class="worked">{{ other(q.workedExample) }}</p>
+                  </div>
+                }
+              }
+            </div>
+          </aside>
+        }
+      </article>
+
+      <footer class="nav nav-bottom">
+        <button type="button" class="btn ghost" (click)="quiz.prev()" [disabled]="session.currentIndex === 0">
+          {{ lang.ui('Previous', 'Anterior') }}
+        </button>
+
+        <div class="dots" role="navigation" [attr.aria-label]="lang.ui('Question map', 'Mapa de questões')">
+          @for (id of session.questionIds; track id; let i = $index) {
+            <button
+              type="button"
+              class="dot"
+              [class.active]="i === session.currentIndex"
+              [class.answered]="quiz.isAnswered(id)"
+              [class.miss]="dotState(id) === 'miss'"
+              [class.hit]="dotState(id) === 'hit'"
+              (click)="quiz.goTo(i)"
+              [attr.aria-label]="'Q' + id"
+            ></button>
+          }
+        </div>
+
+        <button type="button" class="btn primary" (click)="next()" [disabled]="!canProceed()">
+          @if (isLast()) {
+            {{ lang.ui('See results', 'Ver resultado') }}
+          } @else {
+            {{ lang.ui('Next', 'Próxima') }}
+          }
+        </button>
+      </footer>
+
+      @if (session.mode === 'exam' && !session.finished) {
+        <button type="button" class="finish-link" (click)="finishEarly()">
+          {{ lang.ui('Finish & grade now', 'Encerrar e corrigir agora') }}
+        </button>
+      }
+
+      <p class="keys-hint">
+        {{ lang.ui('Shortcuts: A–E select · H side language · Enter next/confirm', 'Atalhos: A–E selecionar · H outro idioma · Enter avançar/confirmar') }}
+      </p>
+    </div>
+  }
+}
