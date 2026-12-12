@@ -25,6 +25,36 @@
       <div class="ring"></div>
     </div>
 
+    @if (isFullExamSim()) {
+      <section class="panel exam-gate" [class.pass]="wouldPassProxy()" [class.fail]="!wouldPassProxy()">
+        <p class="gate-eyebrow">
+          {{ lang.ui('60-question sim · unofficial estimate', 'Simulado 60 questões · estimativa não oficial') }}
+        </p>
+        <h2 class="gate-verdict">
+          @if (wouldPassProxy()) {
+            {{ lang.ui('Likely pass (proxy)', 'Provável aprovação (proxy)') }}
+          } @else {
+            {{ lang.ui('Likely fail (proxy)', 'Provável reprovação (proxy)') }}
+          }
+        </h2>
+        <p class="gate-score">
+          {{ quiz.score().correct }}/{{ fullExamSize }}
+          · {{ quiz.score().percent }}%
+          · {{ lang.ui('est. scaled', 'escala est.') }}
+          {{ estimatedScaledScore() }}/1000
+          <span class="gate-cut">
+            ({{ lang.ui('proxy cut', 'corte proxy') }} {{ passProxyPercent }}% ≈ 720)
+          </span>
+        </p>
+        <p class="gate-note">
+          {{ lang.ui(
+            'The real CCAR-F uses a scaled score of 720/1000. Anthropic does not publish raw→scaled conversion, so this ~72% proxy is only a study hint — not an official pass/fail.',
+            'O CCAR-F real usa score escalonado 720/1000. A Anthropic não publica a conversão raw→scaled; este proxy de ~72% é só uma dica de estudo — não é aprovação oficial.'
+          ) }}
+        </p>
+      </section>
+    }
+
     <section class="panel">
       <h2>{{ lang.ui('By scenario', 'Por cenário') }}</h2>
       <ul class="by-scenario">

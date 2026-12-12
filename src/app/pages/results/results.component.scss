@@ -72,6 +72,62 @@ h1 {
   border-radius: 1rem;
 }
 
+.exam-gate {
+  &.pass {
+    border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+    background: color-mix(in srgb, var(--ok) 10%, white);
+  }
+
+  &.fail {
+    border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
+    background: color-mix(in srgb, var(--bad) 8%, white);
+  }
+}
+
+.gate-eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.gate-verdict {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.exam-gate.pass .gate-verdict {
+  color: color-mix(in srgb, var(--ok) 75%, black);
+}
+
+.exam-gate.fail .gate-verdict {
+  color: color-mix(in srgb, var(--bad) 80%, black);
+}
+
+.gate-score {
+  margin: 0.45rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gate-cut {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.gate-note {
+  margin: 0.65rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 .review-head {
   display: flex;
   flex-wrap: wrap;

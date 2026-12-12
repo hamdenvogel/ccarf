@@ -7,6 +7,10 @@ import { HistoryService } from '../../services/history.service';
 
 type ReviewFilter = 'all' | 'wrong' | 'correct';
 
+/** Official CCAR-F cut is scaled 720/1000; Anthropic does not publish raw→scaled. */
+const FULL_EXAM_SIZE = 60;
+const PASS_PROXY_PERCENT = 72;
+
 @Component({
   selector: 'app-results',
   standalone: true,
@@ -20,8 +24,25 @@ export class ResultsComponent implements OnInit {
   readonly history = inject(HistoryService);
   private readonly router = inject(Router);
 
+  readonly fullExamSize = FULL_EXAM_SIZE;
+  readonly passProxyPercent = PASS_PROXY_PERCENT;
+
   filter: ReviewFilter = 'all';
   savedNotice = signal(false);
+
+  /** Only for full 60-question runs — rough study proxy, not official scoring. */
+  isFullExamSim(): boolean {
+    return this.quiz.score().total === FULL_EXAM_SIZE;
+  }
+
+  /** Naive map: % × 10 → 100–1000 scale (72% → 720). Illustrative only. */
+  estimatedScaledScore(): number {
+    return Math.round(this.quiz.score().percent * 10);
+  }
+
+  wouldPassProxy(): boolean {
+    return this.quiz.score().percent >= PASS_PROXY_PERCENT;
+  }
 
   ngOnInit(): void {
     const s = this.quiz.session();
