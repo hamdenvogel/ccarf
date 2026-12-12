@@ -92,6 +92,16 @@
       <button type="button" class="btn ghost" (click)="exportResults()">
         {{ lang.ui('Export results (MD)', 'Exportar resultado (MD)') }}
       </button>
+      @if (currentSavedId()) {
+        <button type="button" class="btn ghost danger" (click)="removeCurrentFromHistory()">
+          {{ lang.ui('Delete this from history', 'Apagar este do histórico') }}
+        </button>
+      }
+      @if (history.attempts().length) {
+        <button type="button" class="btn ghost danger" (click)="clearAllHistory()">
+          {{ lang.ui('Clear all history', 'Limpar todo o histórico') }}
+        </button>
+      }
       <button type="button" class="btn ghost" (click)="home()">
         {{ lang.ui('Back home', 'Voltar ao início') }}
       </button>

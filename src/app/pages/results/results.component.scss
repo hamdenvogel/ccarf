@@ -257,6 +257,11 @@ h2 {
     border: 1px solid var(--line);
     color: var(--ink);
   }
+
+  &.danger {
+    color: var(--bad);
+    border-color: color-mix(in srgb, var(--bad) 35%, var(--line));
+  }
 }
 
 @keyframes rise {

@@ -17,7 +17,7 @@ export class ResultsComponent implements OnInit {
   readonly lang = inject(LanguageService);
   readonly quiz = inject(QuizService);
   private readonly exporter = inject(ExportService);
-  private readonly history = inject(HistoryService);
+  readonly history = inject(HistoryService);
   private readonly router = inject(Router);
 
   filter: ReviewFilter = 'all';
@@ -94,6 +94,40 @@ export class ResultsComponent implements OnInit {
     this.history.downloadTxt(attempt);
     this.savedNotice.set(true);
     setTimeout(() => this.savedNotice.set(false), 2500);
+  }
+
+  currentSavedId(): string | null {
+    const s = this.quiz.session();
+    const match = this.history.attempts().find(
+      (a) => a.startedAt === s.startedAt && a.finishedAt === (s.finishedAt ?? a.finishedAt)
+    );
+    return match?.id ?? null;
+  }
+
+  removeCurrentFromHistory(): void {
+    const id = this.currentSavedId();
+    if (!id) return;
+    const ok = confirm(
+      this.lang.ui(
+        'Remove this result from local history?',
+        'Remover este resultado do histórico local?'
+      )
+    );
+    if (!ok) return;
+    this.history.remove(id);
+  }
+
+  clearAllHistory(): void {
+    const n = this.history.attempts().length;
+    if (!n) return;
+    const ok = confirm(
+      this.lang.ui(
+        `Clear all ${n} saved attempt(s) from this browser? This cannot be undone.`,
+        `Limpar todas as ${n} tentativa(s) salvas neste navegador? Não dá para desfazer.`
+      )
+    );
+    if (!ok) return;
+    this.history.clear();
   }
 
   isCorrect(id: number): boolean {

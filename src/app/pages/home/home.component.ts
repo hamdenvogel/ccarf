@@ -111,6 +111,28 @@ export class HomeComponent {
     return attempt.items.some((i) => !i.isCorrect);
   }
 
+  clearAllHistory(): void {
+    const n = this.history.attempts().length;
+    if (!n) return;
+    const ok = confirm(
+      this.lang.ui(
+        `Clear all ${n} saved attempt(s) from this browser? This cannot be undone.`,
+        `Limpar todas as ${n} tentativa(s) salvas neste navegador? Não dá para desfazer.`
+      )
+    );
+    if (ok) this.history.clear();
+  }
+
+  removeAttempt(id: string): void {
+    const ok = confirm(
+      this.lang.ui(
+        'Remove this attempt from local history?',
+        'Remover esta tentativa do histórico local?'
+      )
+    );
+    if (ok) this.history.remove(id);
+  }
+
   shortDate(iso: string): string {
     try {
       return new Date(iso).toLocaleString(this.lang.lang() === 'pt' ? 'pt-BR' : 'en-US', {

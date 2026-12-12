@@ -105,8 +105,9 @@
       <input type="file" accept=".txt,.json,text/plain,application/json" (change)="onHistoryFile($event)" hidden />
     </label>
     @if (history.attempts().length) {
-      <button type="button" class="btn ghost danger" (click)="history.clear()">
-        {{ lang.ui('Clear local history', 'Limpar histórico local') }}
+      <button type="button" class="btn ghost danger" (click)="clearAllHistory()">
+        {{ lang.ui('Clear all history', 'Limpar todo o histórico') }}
+        <small>({{ history.attempts().length }})</small>
       </button>
     }
   </div>
@@ -134,8 +135,8 @@
               </button>
             }
             <button type="button" class="linkish" (click)="history.downloadTxt(a)">TXT</button>
-            <button type="button" class="linkish muted" (click)="history.remove(a.id)">
-              {{ lang.ui('Remove', 'Remover') }}
+            <button type="button" class="linkish danger" (click)="removeAttempt(a.id)">
+              {{ lang.ui('Delete', 'Apagar') }}
             </button>
           </div>
         </li>
